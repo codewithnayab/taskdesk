@@ -11,7 +11,7 @@
 // launch screen.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from './ui/parts.tsx';
-import { Kbd, Shimmer } from './ui.tsx';
+import { Kbd, Shimmer, StatusMark } from './ui.tsx';
 import { Input } from './components/ui/input.tsx';
 import { Label } from './components/ui/label.tsx';
 import { api, type OnboardingState, type SetupInfo } from './api.ts';
@@ -33,7 +33,8 @@ import { t, useT, useTN } from './i18n.ts';
 import { SetupFrame, WizardScreen, footKey, type Foot } from './SetupShell.tsx';
 import { ServerWizard } from './ServerWizard.tsx';
 import { setupApp } from './setupapp.ts';
-import { END, back as flowBack, begin, forward, isScreen, isShown, jump as flowJump, phaseStates, screenDef, type Answers, type Ctx, type Flow, type ScreenId } from './setupflow.ts';
+import { isServerMode } from './mode.ts';
+import { END, menuTourContext, back as flowBack, begin, forward, isScreen, isShown, jump as flowJump, phaseStates, screenDef, type Answers, type Ctx, type Flow, type ScreenId } from './setupflow.ts';
 
 const inElectron = navigator.userAgent.includes('Electron');
 const onMac = /Mac/.test(navigator.platform || navigator.userAgent);
@@ -46,7 +47,7 @@ const COMPUTER: { on: boolean; key: string; title: string; about: string; rec?: 
 ];
 /** The yes where no permissions screen follows (the desktop app on a server): the setup chat installs Cua Driver. */
 // i18n-ignore (English key, translated where it shows)
-const COMPUTER_YES_LATER = 'Agents can also finish work in desktop apps, not only on websites. They click and type in the background with Cua Driver, so you keep your mouse and keyboard. The setup chat installs it on this computer with you and turns on what it needs.';
+const COMPUTER_YES_LATER = 'Agents can also finish work in desktop apps, not only on websites. They click and type in the background with Cua Driver, so you keep your mouse and keyboard. If needed, the setup chat helps you install Cua Driver and grant permissions.';
 /** What the setup chat goes through after the tour (the launch screen's chips). */
 // i18n-ignore (English keys, translated where they show)
 const SETUP_TOPICS = ['GitHub', 'Your apps', 'Where agents run', 'Phone app', 'Your preferences'];
@@ -76,7 +77,7 @@ export function Onboarding({
   const tr = useT();
   const tn = useTN();
   const [setup, setSetup] = useState<SetupInfo | null>(null);
-  const server = setup?.mode === 'server';
+  const server = setup ? setup.mode === 'server' : isServerMode();
   // Sessions of Claude Code, Codex or Antigravity on this computer to bring along (null: not known yet).
   const [hasSessions, setHasSessions] = useState<boolean | null>(null);
   useEffect(() => {
@@ -85,12 +86,12 @@ export function Onboarding({
   }, [firstRun]);
   const mac = canAllowMac();
   // What holds for this window (web/setupflow.ts Ctx). The server phase only in the desktop app on its own computer
-  // (not a server, not the private window). ⌘K › Welcome tour: the computer-use question and the three things only.
+  // (not a server). ⌘K › Welcome tour: the computer-use question and the three things only.
   // The tour from the menu needs nothing of the setup info: it starts at once, also while /api/setup is slow or fails.
   const ctx = useMemo<Ctx | null>(() => {
-    if (!firstRun) return { app: false, onServer: false, canLocal: false, computer: mac, mac, bring: false, keys: true };
+    if (!firstRun) return menuTourContext(mac, server);
     if (!setup) return null;
-    const app = !!setupApp()?.joinServer && !server && !setup.private;
+    const app = !!setupApp()?.joinServer && !server;
     return { app, onServer: server, canLocal: app, computer: server ? inElectron : mac, mac, bring: server || hasSessions !== false, keys: true };
   }, [setup, firstRun, server, mac, hasSessions]);
 
@@ -528,7 +529,7 @@ export function Onboarding({
           id={at}
           mascot={say}
           title={ready ? tr('Your AI account is connected') : tr('Connect your AI account')}
-          lede={ready ? tr('That is the one thing Taskdesk needs. Then an agent sets up the rest with you: your apps and the phone.') : tr('Your agents think with an AI subscription you already have. Sign in once; Taskdesk uses it for every task.')}
+          lede={ready ? tr('That is the one thing Taskdesk needs. Then an agent sets up the rest with you: your apps and the phone.') : tr('Your agents think with an AI subscription you already have. Sign in once; Taskdesk uses it for every chat.')}
           wide={!ready}
           foot={foot}
         >
@@ -557,7 +558,7 @@ export function Onboarding({
           id={at}
           mascot={say}
           title={tr('Bring your work from this computer')}
-          lede={bringBoth ? tr('Your Claude Code, Codex or Antigravity sessions become tasks here, and your connectors, keys, memory and rules come along, so agents work as they do on your computer. Logins are not copied.') : tr('Already working with Claude Code, Codex or Antigravity? Bring those sessions here: each becomes a task with its conversation. Nothing changes in the original apps.')}
+          lede={bringBoth ? tr('Your Claude Code, Codex or Antigravity sessions become chats here, and your connectors, keys, memory and rules come along, so agents work as they do on your computer. Logins are not copied.') : tr('Already working with Claude Code, Codex or Antigravity? Bring those sessions here: each becomes a chat with its conversation. Nothing changes in the original apps.')}
           foot={foot}
         >
           <ImportSessions tour bindKeys={bindSessionKeys} onFoot={onSessionFoot} onDone={bringBoth ? () => setSessionsDone(true) : next} onSkip={bringBoth ? () => setSessionsDone(true) : next} onBack={backFn} />
@@ -591,6 +592,11 @@ export function Onboarding({
       )}
 
       {at === 'intro' && <Ready first={first} ready={!firstRun || ready} launching={launching} onStart={launch} onLater={() => finish('none')} />}
+      {at === END && (
+        <div className="tour-body">
+          <Shimmer>{tr('Finishing setup…')}</Shimmer>
+        </div>
+      )}
     </SetupFrame>
   );
 }
@@ -623,7 +629,7 @@ function Check({ label, detail }: { label: string; detail: string }) {
   return (
     <li className="tour-check ok">
       <span className="tour-check-mark">
-        <I.check />
+        <StatusMark state="ok" size={20} />
       </span>
       <span className="tour-check-text">
         <b>{label}</b>

@@ -190,6 +190,20 @@ test('a returned code still ends at its time limit', () => {
   assert.equal(sms.returnCode(req.id, CODE, t0 + sms.CODE_MS + 1), false);
   assert.equal(sms.smsView('alice')[0].state, 'used');
 });
+
+test('a task that ends while a fill runs does not get its code back', async () => {
+  await flow.smsCode(ctx, { reason: 'Sign in to TK' }, deps());
+  const [req] = sms.smsView('alice');
+  sms.approveSms('alice', req.id, { code: CODE });
+  // The task is handed over (or archived) while the fill looks for a field, and the fill finds none.
+  const ends = { ...deps(), fill: async () => (sms.endTaskSms('t1'), { ok: false, filled: [], fields: { username: false, password: false, otp: false }, submitted: false }) };
+  const out = await flow.smsCode(ctx, {}, ends as never);
+  assert.ok(out.isError);
+  assert.match(out.text, /used up/);
+  assert.equal(sms.approvedSms('t1', 'tk.de'), undefined);
+  assert.deepEqual(sms.heldCodes(), []);
+});
+
 test('smsView keeps open requests ahead of 20 newer ended ones', () => {
   const t0 = Date.now();
   const { req: open } = sms.requestSms({ ...ctx, taskId: 'open-task', reason: 'r', site: 'tk.de', host: 'login.tk.de' }, t0);
