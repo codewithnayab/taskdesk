@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ChatEvent } from './store.ts';
-import { browserStep, checkEvery, checkWatches, commandKey, deriveWatch, parseWatch, resetWatchState, secretsSet, seenConnectors, signInPage, SIGNIN_WORDS, WATCH_MS, watchedCards, type CardWatch, type ConnectorSeen, type WatchDeps } from './cardwatch.ts';
+import { browserNote, browserStep, checkEvery, checkWatches, commandKey, commandNote, deriveWatch, parseWatch, resetWatchState, secretsSet, seenConnectors, signInPage, SIGNIN_WORDS, WATCH_MS, watchedCards, type CardWatch, type ConnectorSeen, type WatchDeps } from './cardwatch.ts';
 
 const SIGNIN = 'https://app.example.com/login';
 
@@ -469,4 +469,13 @@ test('checkWatches: a sign-in link arms only on its own site, then closes like a
   const b = deps(evs, { tab: async () => ({ url: urls[Math.min(i++, urls.length - 1)] }) });
   for (let k = 0; k < 3; k++) await checkWatches(b.d, 2_000 + k * 11_000);
   assert.equal(b.done.length, 1);
+});
+test('commandNote and browserNote keep emoji whole at their character limits', () => {
+  const note = commandNote({ question: 'Logged in?' }, `${'c'.repeat(199)}😀`, `${'o'.repeat(299)}😀`, 'Ann');
+  assert.ok(note.includes(`${'c'.repeat(199)}…`));
+  assert.ok(note.includes(`last line: ${'o'.repeat(299)})`));
+  assert.ok(!note.includes('\ud83d'));
+  const bnote = browserNote({ question: 'Signed in?' }, { url: 'https://example.com', title: `${'t'.repeat(119)}😀` }, 'Ann');
+  assert.ok(bnote.includes(`("${'t'.repeat(119)}")`));
+  assert.ok(!bnote.includes('\ud83d'));
 });
