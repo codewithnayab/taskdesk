@@ -155,6 +155,13 @@ test('buttons carry their card, five to a row; no mentions ever ping', async () 
   assert.deepEqual(body.components[0].components[0], { type: 2, style: 2, custom_id: 'abc123:1', label: '1. Option 1' });
 });
 
+test('button labels keep emoji whole at the 80-character limit', async () => {
+  calls.length = 0;
+  await dc.discordChannel.send(null, { parts: ['Pick one'], media: [], choices: [{ label: `${'a'.repeat(76)}😀` }], card: 'abc123' } as never);
+  const body = posted().at(-1)!.body as { components: { components: { label: string }[] }[] };
+  assert.equal(body.components[0].components[0].label, `1. ${'a'.repeat(76)}`);
+});
+
 test('a server message to the bot (a mention, or in a small private server) gets one DM pointer; others get nothing', async () => {
   calls.length = 0;
   const G = { guild_id: '800000000000000001', channel_id: '810000000000000001' };

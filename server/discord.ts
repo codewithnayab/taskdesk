@@ -20,6 +20,7 @@ import { addChannelApi } from './routes/channels.ts';
 import { getPerson, isMultiplayer } from './people.ts';
 import { botTaken, claimCode, dropCodes, inOrder, inbound, keyOf, linkCode, ownWords, personOfKey, registerChannel, saveFile, say, store, type Channel } from './channels.ts';
 import { serverTextIn } from '../web/i18n/server.ts';
+import { clip } from '../web/imagerefs.ts';
 
 /** `names`: how each allowed user is called ("Ada"), shown next to their id in Settings. `dms`: each allowed user's
  *  direct message and the last message handled there. */
@@ -510,7 +511,7 @@ async function onInteraction(person: string | null, token: string, it: Interacti
 
 /** Buttons in rows of five (Discord's limit), at most five rows. */
 function buttons(choices: { label: string }[], card?: string) {
-  const all = choices.slice(0, 25).map((c, n) => ({ type: 2, style: 2, custom_id: card ? `${card}:${n + 1}` : String(n + 1), label: `${n + 1}. ${c.label}`.slice(0, 80) }));
+  const all = choices.slice(0, 25).map((c, n) => ({ type: 2, style: 2, custom_id: card ? `${card}:${n + 1}` : String(n + 1), label: clip(`${n + 1}. ${c.label}`, 80) }));
   const rows = [];
   for (let i = 0; i < all.length; i += 5) rows.push({ type: 1, components: all.slice(i, i + 5) });
   return rows;
