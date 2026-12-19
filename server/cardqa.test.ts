@@ -236,3 +236,17 @@ test('the tools and the prompt: card_answer, stack media, before and after', asy
   assert.match(p, /before and an after screenshot/);
   assert.match(p, /card_answer/);
 });
+
+test('askOnCard and answerOnCard keep emoji whole at done title and open question preview limits', () => {
+  const t = task();
+  const d = store.addEvent(t.id, { kind: 'done', summary: `${'s'.repeat(119)}😀rest`, links: [], nextSteps: [] });
+  const asked = askOnCard(t.id, { cardId: d.id }, `${'q'.repeat(79)}😀more`, 'Ann')!;
+  assert.ok(asked.note.includes(`"${'s'.repeat(119)}"`));
+  assert.ok(!asked.note.includes('\ud83d'));
+  const miss = answerOnCard(t.id, 'q-missing', 'ok');
+  assert.equal(miss.ok, false);
+  if (!miss.ok) {
+    assert.ok(miss.error.includes(`(${'q'.repeat(79)})`));
+    assert.ok(!miss.error.includes('\ud83d'));
+  }
+});

@@ -5,6 +5,7 @@
 import { getEvents, patchEvent, type CardQRef, type ChatEvent } from './store.ts';
 import { addQuestion, answerFromChat, answerQuestion, defaultQuestion, openQuestion, type CardQuestion } from './cardqa.ts';
 import { scheduleFlush } from './stackflow.ts';
+import { clip } from '../web/imagerefs.ts';
 
 export type AskTarget = { cardId: string; index?: number } | { stack: string; card: string; index?: number };
 
@@ -35,7 +36,7 @@ export function askOnCard(taskId: string, t: AskTarget, text: string | undefined
   const q = text?.trim() || defaultQuestion(item ? kind : 'card', item?.label);
   const { list, question, existing } = addQuestion(ev.qa, { q, ...(t.index !== undefined ? { option: t.index } : {}), ...(by ? { by } : {}) }, now);
   if (!existing) patchEvent(taskId, ev.id, { qa: list });
-  const title = ev.kind === 'ask' ? ev.question : ev.summary.split('\n')[0].slice(0, 120);
+  const title = ev.kind === 'ask' ? ev.question : clip(ev.summary.split('\n')[0], 120);
   const about = item ? { label: item.label, ...(item.description ? { description: item.description } : {}), kind: kind as 'option' | 'next step' } : undefined;
   return { question, ref: { card: ev.id, q: question.id }, chat: q, note: questionNote({ who, card: title, cardKind: ev.kind === 'ask' ? 'question card' : 'done card', about, id: question.id }), ...(existing ? { existing } : {}) };
 }
@@ -69,7 +70,7 @@ export function answerOnCard(taskId: string, id: string, text: string, media?: s
   const f = findQuestion(taskId, id);
   if (!f) {
     const open = openQuestionsOf(taskId);
-    return { ok: false, error: `No question "${id}" on a card of this chat.${open.length ? ` Open ones: ${open.map((o) => `"${o.question.id}" (${o.question.q.slice(0, 80)})`).join(', ')}.` : ''}` };
+    return { ok: false, error: `No question "${id}" on a card of this chat.${open.length ? ` Open ones: ${open.map((o) => `"${o.question.id}" (${clip(o.question.q, 80)})`).join(', ')}.` : ''}` };
   }
   const list = answerQuestion(f.list, id, { text, ...(media?.length ? { media } : {}) })!;
   store(taskId, f, list);
