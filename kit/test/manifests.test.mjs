@@ -324,3 +324,8 @@ test('sameServer: the same remote address or package, nothing else', () => {
   assert.ok(!sameServer({ server: { package: { type: 'npm', name: 'x' } } }, { server: { package: { type: 'pypi', name: 'x' } } }))
   assert.ok(!sameServer(a, { server: { url: 'https://mcp.linear.app/other' } }))
 })
+
+test('registryId and titleOf match io.github. prefix case-insensitively', () => {
+  assert.equal(registryId('IO.GitHub.zoom/mcp'), 'zoom')
+  assert.equal(titleOf('IO.GitHub.zoom/mcp'), 'Zoom')
+})  
