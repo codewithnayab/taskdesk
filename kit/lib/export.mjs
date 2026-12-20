@@ -602,10 +602,11 @@ export function claudeConfigs(home = HOME, platform = process.platform, env = pr
       return fb
     }
   }
-  const dir = env.CLAUDE_CONFIG_DIR && path.isAbsolute(env.CLAUDE_CONFIG_DIR) ? env.CLAUDE_CONFIG_DIR : null
-  const cc = (dir && readJson(path.join(dir, '.claude.json'), null)) || readJson(path.join(home, '.claude.json'), {})
-  const desktopDir = platform === 'darwin' ? path.join(home, 'Library', 'Application Support', 'Claude') : path.join(env.XDG_CONFIG_HOME && path.isAbsolute(env.XDG_CONFIG_HOME) ? env.XDG_CONFIG_HOME : path.join(home, '.config'), 'Claude')
-  const desktop = readJson(path.join(desktopDir, 'claude_desktop_config.json'), {})
+  const p = platform === 'win32' ? path.win32 : path.posix
+  const dir = env.CLAUDE_CONFIG_DIR && p.isAbsolute(env.CLAUDE_CONFIG_DIR) ? env.CLAUDE_CONFIG_DIR : null
+  const cc = (dir && readJson(p.join(dir, '.claude.json'), null)) || readJson(p.join(home, '.claude.json'), {})
+  const desktopDir = platform === 'darwin' ? p.join(home, 'Library', 'Application Support', 'Claude') : p.join(env.XDG_CONFIG_HOME && p.isAbsolute(env.XDG_CONFIG_HOME) ? env.XDG_CONFIG_HOME : p.join(home, '.config'), 'Claude')
+  const desktop = readJson(p.join(desktopDir, 'claude_desktop_config.json'), {})
   const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
   return { mcpServers: { ...obj(desktop?.mcpServers), ...obj(cc?.mcpServers) }, projects: obj(cc?.projects) }
 }
