@@ -617,10 +617,15 @@ export function fromRegistry(serverJson, opts = {}) {
   const repository = isObj(server.repository) && typeof server.repository.url === 'string' && /^https:\/\/\S+$/.test(server.repository.url) ? server.repository.url : undefined
   const websiteUrl = typeof server.websiteUrl === 'string' && /^https?:\/\/\S+$/.test(server.websiteUrl) ? server.websiteUrl : undefined
   const thisMachine = origin === 'builtin' && (meta.thisMachine === true || !!machine)
+  const cutText = (s, n) => {
+    if (s.length <= n) return s
+    const c = s.charCodeAt(n - 1)
+    return s.slice(0, c >= 0xd800 && c <= 0xdbff ? n - 1 : n)
+  }
   const m = {
     id,
     title,
-    about: String(server.description ?? '').slice(0, 300),
+    about: cutText(String(server.description ?? ''), 300),
     publisher: publisherOf(name),
     ...(icon ? { icon } : {}),
     category: CATEGORIES.includes(meta.category) ? meta.category : categoryOf(`${title} ${name.split('/')[1] ?? ''} ${server.description ?? ''}`),
