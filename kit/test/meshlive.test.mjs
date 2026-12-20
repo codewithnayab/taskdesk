@@ -28,7 +28,7 @@ test('appDir is the desktop app\'s own folder on every platform (Electron userDa
   assert.equal(appDir({ platform: 'darwin', home: '/Users/alice' }), '/Users/alice/Library/Application Support/Taskdesk')
   assert.equal(appDir({ platform: 'linux', home: '/home/alice', env: {} }), '/home/alice/.config/Taskdesk')
   assert.equal(appDir({ platform: 'linux', home: '/home/alice', env: { XDG_CONFIG_HOME: '/x' } }), '/x/Taskdesk')
-  assert.equal(appDir({ platform: 'win32', home: 'C:\\Users\\alice', env: { APPDATA: 'C:\\Users\\alice\\AppData\\Roaming' } }), path.join('C:\\Users\\alice\\AppData\\Roaming', 'Taskdesk'))
+  assert.equal(appDir({ platform: 'win32', home: 'C:\\Users\\alice', env: { APPDATA: 'C:\\Users\\alice\\AppData\\Roaming' } }), path.win32.join('C:\\Users\\alice\\AppData\\Roaming', 'Taskdesk'))
   assert.deepEqual(liveFiles({ platform: 'linux', home: '/home/alice', env: {} }), ['/home/alice/.config/Taskdesk/mesh-live.json', '/home/alice/.config/taskdesk/mesh-live.json'], 'Linux is case-sensitive: also a development run')
   assert.equal(liveFiles({ platform: 'darwin', home: '/Users/alice' }).length, 1)
 })
@@ -124,4 +124,14 @@ test('memory sync reaches the server through the forward, read at every call', (
   assert.equal(calls[0][10], 'td-alice@taskdesk.mesh.internal')
   sshRemote('myserver', null, { live, run, config: plain })('list', '~/.taskdesk/memory')
   assert.equal(calls[1][4], 'myserver')
+})
+
+test('appDir and liveFiles follow the requested platform path rules', () => {
+  assert.equal(appDir({ platform: 'win32', home: 'C:\\Users\\alice', env: {} }), 'C:\\Users\\alice\\AppData\\Roaming\\Taskdesk')
+  assert.deepEqual(liveFiles({ platform: 'win32', home: 'C:\\Users\\alice', env: {} }), ['C:\\Users\\alice\\AppData\\Roaming\\Taskdesk\\mesh-live.json'])
+  assert.equal(appDir({ platform: 'darwin', home: '/Users/alice', env: {} }), '/Users/alice/Library/Application Support/Taskdesk')
+  assert.deepEqual(liveFiles({ platform: 'linux', home: '/home/alice', env: {} }), [
+    '/home/alice/.config/Taskdesk/mesh-live.json',
+    '/home/alice/.config/taskdesk/mesh-live.json',
+  ])
 })
