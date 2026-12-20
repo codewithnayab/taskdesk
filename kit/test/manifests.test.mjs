@@ -324,3 +324,13 @@ test('sameServer: the same remote address or package, nothing else', () => {
   assert.ok(!sameServer({ server: { package: { type: 'npm', name: 'x' } } }, { server: { package: { type: 'pypi', name: 'x' } } }))
   assert.ok(!sameServer(a, { server: { url: 'https://mcp.linear.app/other' } }))
 })
+test('fromRegistry: description cut at 300 units keeps an emoji whole', () => {
+  const m = fromRegistry({
+    name: 'com.example/emoji-test',
+    title: 'Emoji Test',
+    description: 'a'.repeat(299) + '🚀tail',
+    version: '1.0.0',
+    remotes: [{ type: 'streamable-http', url: 'https://example.com/mcp' }],
+  })
+  assert.equal(m.about, 'a'.repeat(299))
+})
