@@ -14,10 +14,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { CONFIG_DIR } from './util.mjs'
-
-/** The desktop app's own folder (Electron's userData: its productName "Taskdesk") on this platform. */
 const pathFor = (platform) => (platform === 'win32' ? path.win32 : path.posix)
 
+/** The desktop app's own folder (Electron's userData: its productName "Taskdesk") on this platform. */
 export function appDir({ platform = process.platform, home = os.homedir(), env = process.env } = {}) {
   const p = pathFor(platform)
   if (platform === 'darwin') return p.join(home, 'Library', 'Application Support', 'Taskdesk')
