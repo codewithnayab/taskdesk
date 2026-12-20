@@ -32,7 +32,12 @@ export function summary(list, title = 'iPhone tests') {
     return out.join('\n') + '\n'
   }
   out.push('| Test | Message |', '| --- | --- |')
-  const cell = (s) => s.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ').slice(0, 500)
+  const cut = (s, n) => {
+    if (s.length <= n) return s
+    const c = s.charCodeAt(n - 1)
+    return s.slice(0, c >= 0xd800 && c <= 0xdbff ? n - 1 : n)
+  }
+  const cell = (s) => cut(s.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' '), 500)
   for (const f of list.slice(0, MAX)) out.push(`| ${cell(f.test)} | ${cell(f.message)} |`)
   if (list.length > MAX) out.push('', `${list.length - MAX} more in the step's log.`)
   return out.join('\n') + '\n'
