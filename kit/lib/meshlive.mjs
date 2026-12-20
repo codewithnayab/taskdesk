@@ -16,18 +16,23 @@ import path from 'node:path'
 import { CONFIG_DIR } from './util.mjs'
 
 /** The desktop app's own folder (Electron's userData: its productName "Taskdesk") on this platform. */
+const pathFor = (platform) => (platform === 'win32' ? path.win32 : path.posix)
+
 export function appDir({ platform = process.platform, home = os.homedir(), env = process.env } = {}) {
-  if (platform === 'darwin') return path.join(home, 'Library', 'Application Support', 'Taskdesk')
-  if (platform === 'win32') return path.join(env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Taskdesk')
-  return path.join(env.XDG_CONFIG_HOME || path.join(home, '.config'), 'Taskdesk')
+  const p = pathFor(platform)
+  if (platform === 'darwin') return p.join(home, 'Library', 'Application Support', 'Taskdesk')
+  if (platform === 'win32') return p.join(env.APPDATA || p.join(home, 'AppData', 'Roaming'), 'Taskdesk')
+  return p.join(env.XDG_CONFIG_HOME || p.join(home, '.config'), 'Taskdesk')
 }
 
 /** Where the live file may be: the app's folder, and on Linux (case matters there) also a build that kept the package
  *  name "taskdesk" (a development run). */
 export function liveFiles(o = {}) {
+  const platform = o.platform ?? process.platform
+  const p = pathFor(platform)
   const dir = appDir(o)
-  const files = [path.join(dir, 'mesh-live.json')]
-  if ((o.platform ?? process.platform) === 'linux') files.push(path.join(path.dirname(dir), 'taskdesk', 'mesh-live.json'))
+  const files = [p.join(dir, 'mesh-live.json')]
+  if (platform === 'linux') files.push(p.join(p.dirname(dir), 'taskdesk', 'mesh-live.json'))
   return files
 }
 
