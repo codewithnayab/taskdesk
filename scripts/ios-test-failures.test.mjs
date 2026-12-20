@@ -38,3 +38,8 @@ test('summary: a table with escaped pipes; none says so', () => {
   assert.match(s, /\| CareTests\/testKindCases\(\) \| .*"A \\\| B"/)
   assert.match(summary([], 'Unit tests'), /0 failures[\s\S]*No failure messages/)
 })
+test('summary keeps an emoji whole when cutting a cell at 500 units', () => {
+  const md = summary([{ test: 'Suite/testEmoji()', message: 'a'.repeat(499) + '🚀tail' }])
+  const cell = md.split('\n').find((l) => l.startsWith('| Suite/')).split('|')[2].trim()
+  assert.equal(cell, 'a'.repeat(499))
+})  
