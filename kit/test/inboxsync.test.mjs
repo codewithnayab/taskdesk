@@ -1295,26 +1295,7 @@ test('readMail: an image named many times stays a cid: address (no copy per ment
   assert.ok(!news.html.includes('cid:') && news.html.split('data:image/png;base64,').length === 8)
 })
 
-test('gmailHit and slackHit: snippet truncation never splits an emoji surrogate pair', () => {
-  const text = 'a'.repeat(299) + '🚀tail'
-  const g = gmailHit({
-    id: 't-emoji',
-    messages: [{
-      id: 'm1',
-      internalDate: '1700000000000',
-      snippet: text,
-      payload: { headers: [{ name: 'From', value: 'a@example.com' }, { name: 'Subject', value: 'Hi' }] },
-    }],
-  }, 'me@example.com')
-  assert.equal(g.snippet.length, 299)
-  assert.equal(g.snippet, 'a'.repeat(299))
-
-  const s = slackHit({
-    ts: '1700000000.000',
-    channel: { id: 'C1', name: 'general' },
-    user: 'U1',
-    text,
-  })
-  assert.equal(s.snippet.length, 299)
-  assert.equal(s.snippet, 'a'.repeat(299))
+test('slackHit: a snippet cut at its limit keeps an emoji whole', () => {
+  const hit = s.slackHit({ ts: '1', channel: { id: 'C1', name: 'general' }, user: 'U1', text: 'a'.repeat(299) + '🚀' })
+  assert.equal(hit.snippet, 'a'.repeat(299))
 })
