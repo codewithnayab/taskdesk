@@ -24,10 +24,11 @@ Dreamshift can also send a report privately to the team (Send privately); use th
 
 ## First run (Linux or macOS, about 5 minutes)
 
-You need Node 22.18 or newer and pnpm. With nvm, run `nvm install` before `nvm use`: `.nvmrc` selects major version 22, and `nvm use` on its own can pick an older installed 22.x that is below 22.18. Check `node -v` reports 22.18 or higher. On Windows use WSL: [docs/windows-wsl.md](docs/windows-wsl.md) walks you through it.
+You need Node 22.18 or newer and pnpm. With nvm, run `nvm install` inside the clone, before `corepack enable pnpm` (as below): it reads `.nvmrc`, which selects major version 22 and comes with the clone, and corepack adds pnpm only to the Node version in use. `nvm use` on its own can pick an older installed 22.x that is below 22.18. Check `node -v` reports 22.18 or higher. On Windows use WSL: [docs/windows-wsl.md](docs/windows-wsl.md) walks you through it.
 
 ```bash
 git clone https://github.com/dreamshiftdev/dreamshift && cd dreamshift
+nvm install                     # only with nvm: the Node version in .nvmrc
 corepack enable pnpm            # pnpm in the version package.json names
 pnpm install
 pnpm build                      # the web UI into dist/
@@ -38,7 +39,7 @@ If `corepack` is missing (Node 25 and newer no longer ship it) or fails with `Ca
 
 On Linux, `pnpm install` builds `node-pty` from source (it ships no Linux build), so it needs Python 3, make and a C++ compiler: `sudo apt install build-essential python3` on Debian and Ubuntu, `sudo dnf install make gcc-c++ python3` on Fedora. It also needs `node-gyp`, which corepack's pnpm brings; with another pnpm, `npm i -g node-gyp` first (otherwise the build stops with `node-gyp: command not found`).
 
-Open http://127.0.0.1:5271. The UI, settings and most pages work at once; agents need a model account (a Claude Code login, or another provider in Settings). `/tmp/td-dev` holds all data of this instance: delete it to start fresh. `pnpm typecheck` and `pnpm test` (about a minute) need no Mac and no model login. Some tests call `jq`, `openssl`, `sqlite3`, `cmp` and `ps`, which a minimal install or a container may lack: `sudo apt install jq openssl sqlite3 diffutils procps` or `sudo dnf install jq openssl sqlite diffutils procps-ng`. Run the tests as a normal user, not root: a few check file ownership and fail as root.
+Open http://127.0.0.1:5271. The UI, settings and most pages work at once; agents need a model account (a Claude Code login, or another provider in Settings). `/tmp/td-dev` holds all data of this instance: delete it to start fresh. `pnpm typecheck` and `pnpm test` (about a minute) need no Mac and no model login. Some tests call `jq`, `openssl`, `sqlite3`, `cmp`, `ps` and `unzip`, which a minimal install or a container may lack: `sudo apt install jq openssl sqlite3 diffutils procps unzip` or `sudo dnf install jq openssl sqlite diffutils procps-ng unzip`. Run the tests as a normal user, not root: a few check file ownership and fail as root.
 
 Looking for something to start with? Issues labelled [good first issue](https://github.com/dreamshiftdev/dreamshift/labels/good%20first%20issue) are small and name the files to look at. Comment on one so nobody else picks it, and ask in the issue when you are stuck.
 
