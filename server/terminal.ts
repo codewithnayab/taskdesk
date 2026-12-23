@@ -270,10 +270,19 @@ export const terminalOwner = (id: string): string | null => terms.get(id)?.perso
 /** Last lines of a terminal's output without colour codes, for the agent. */
 export function plainTail(output: string, maxChars = 2000): string {
   const plain = output
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: strip ANSI escapes
-    .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '')
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: strip ANSI CSI escapes (including <, =, > parameters)
+    .replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '')
     // biome-ignore lint/suspicious/noControlCharactersInRegex: strip OSC sequences, each up to its own end (BEL or ESC \)
     .replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, '')
-    .replace(/\r/g, '');
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: strip two-character escapes (charset designations, keypad modes, save/restore cursor)
+    .replace(/\x1b[()][A-Za-z0-9]|\x1b[=>78]/g, '')
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => {
+      const trimmed = line.replace(/\r+$/, '');
+      const i = trimmed.lastIndexOf('\r');
+      return i >= 0 ? trimmed.slice(i + 1) : trimmed;
+    })
+    .join('\n');
   return plain.length > maxChars ? plain.slice(-maxChars).replace(/^[\uDC00-\uDFFF]/, '') : plain;
 }
