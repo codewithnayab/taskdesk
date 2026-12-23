@@ -52,6 +52,38 @@ test('plainTail keeps the kept tail starting on a whole character', () => {
   assert.equal(plainTail(`a\u{1F680}${'b'.repeat(1999)}`, 2000), 'b'.repeat(1999));
 });
 
+test('plainTail collapses carriage-return progress updates and strips two-char/extended CSI escapes', () => {
+  const frames = (title: string, upTo: number) => Array.from({ length: upTo + 1 }, (_, p) => `${title}: ${String(p).padStart(3)}% (${Math.max(1, Math.ceil((402 * p) / 100))}/402)`);
+  const remote = (line: string) => `remote: ${line}\x1b[K\r`;
+  const clone =
+    "Cloning into 'example'...\r\n" +
+    `${remote('Enumerating objects: 402, done.')}\n` +
+    `${frames('Counting objects', 100).map(remote).join('')}${remote('Counting objects: 100% (402/402), done.')}\n` +
+    `${frames('Compressing objects', 100).map(remote).join('')}${remote('Compressing objects: 100% (402/402), done.')}\n` +
+    `${frames('Receiving objects', 99).map((f) => `${f}\r`).join('')}${remote('Total 402 (delta 0), reused 0 (delta 0), pack-reused 0')}\n` +
+    'Receiving objects: 100% (402/402)\rReceiving objects: 100% (402/402), 822.70 KiB | 14.43 MiB/s, done.\r\n';
+  const out = `\x1b[2m$ git clone https://example.com/example.git\x1b[0m\r\n${clone}\r\n\x1b[2m[exited with code 0]\x1b[0m\r\n`;
+  assert.equal(
+    plainTail(out, 1500),
+    [
+      '$ git clone https://example.com/example.git',
+      "Cloning into 'example'...",
+      'remote: Enumerating objects: 402, done.',
+      'remote: Counting objects: 100% (402/402), done.',
+      'remote: Compressing objects: 100% (402/402), done.',
+      'remote: Total 402 (delta 0), reused 0 (delta 0), pack-reused 0',
+      'Receiving objects: 100% (402/402), 822.70 KiB | 14.43 MiB/s, done.',
+      '',
+      '[exited with code 0]',
+      '',
+    ].join('\n'),
+  );
+  assert.equal(plainTail('\x1b[32m✓\x1b(B\x1b[m 12 tests passed\r\n', 1500), '✓ 12 tests passed\n');
+  assert.equal(plainTail('\x1b=\x1b7hello\x1b8\x1b>\x1b[>4;1m world\r'), 'hello world');
+  assert.equal(plainTail('Receiving: 10%\rReceiving: 50%\r'), 'Receiving: 50%');
+});
+
+
 test('a terminal no pane attaches to is killed after the grace period', async () => {
   setTerminalGrace(200);
   const t = sleeper();
